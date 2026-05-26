@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html { @apply antialiased; }
+    body { @apply bg-grid-50 text-grid-800 font-sans; }
+}
+
+@layer components {
+    .btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition focus:outline-none focus:ring-2 focus:ring-offset-2; }
+    .btn-primary { @apply btn bg-volt-500 text-grid-900 hover:bg-volt-400 focus:ring-volt-400 shadow-volt; }
+    .btn-secondary { @apply btn bg-grid-800 text-white hover:bg-grid-700 focus:ring-grid-500; }
+    .btn-solar { @apply btn bg-solar-500 text-white hover:bg-solar-600 focus:ring-solar-400 shadow-solar; }
+    .btn-outline { @apply btn border border-grid-300 bg-white text-grid-700 hover:bg-grid-50 focus:ring-grid-300; }
+
+    .card { @apply bg-white rounded-2xl border border-grid-200 shadow-sm; }
+    .card-pad { @apply card p-6; }
+
+    .badge { @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium; }
+    .badge-solar { @apply badge bg-solar-100 text-solar-700; }
+    .badge-volt { @apply badge bg-volt-100 text-volt-700; }
+    .badge-grid { @apply badge bg-grid-100 text-grid-700; }
+
+    .stat-label { @apply text-xs uppercase tracking-wider text-grid-500 font-semibold; }
+    .stat-value { @apply text-2xl font-bold text-grid-900; }
+}
