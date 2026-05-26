@@ -1,59 +1,315 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# VoltShare
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Platform P2P Energy Trading berbasis Laravel 12. Prosumer (pemilik panel surya) menjual surplus kWh ke Consumer melalui marketplace digital, dengan pencatatan **Immutable Ledger** (chained SHA-256) dan integrasi **Xendit** untuk pembayaran.
 
-## About Laravel
+> Status: **MVP / Hackathon prototype** — beberapa controller masih placeholder, lihat [Status Implementasi](#status-implementasi) di bawah sebelum mulai ngoding.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tech Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Layer       | Teknologi                                       |
+|-------------|-------------------------------------------------|
+| Framework   | Laravel 12 (PHP 8.2+)                           |
+| Frontend    | Blade + Tailwind v3 + Alpine.js + Livewire v3   |
+| Database    | MySQL 8.x (default `.env` saat ini: SQLite)     |
+| Cache/Queue | Redis (saat ini fallback ke `database`)         |
+| Payment     | Xendit (Invoice + Webhook)                      |
+| Auth        | Laravel Breeze (Blade) + Sanctum (API token)    |
+| Charts      | Chart.js via CDN                                |
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Setup Cepat
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 1. Prasyarat
+- PHP 8.2+ (cek `php -v`)
+- Composer 2.x
+- Node.js 20+ & npm
+- MySQL 8.x **atau** SQLite (default `.env.example` pakai SQLite)
+- Redis (opsional untuk dev)
 
-## Laravel Sponsors
+### 2. Clone & install
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+git clone <repo-url> voltshare
+cd voltshare
 
-### Premium Partners
+composer install
+npm install
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 3. Environment
 
-## Contributing
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Edit `.env` sesuai kebutuhan. Untuk MySQL, set:
 
-## Code of Conduct
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=voltshare
+DB_USERNAME=root
+DB_PASSWORD=
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+CACHE_STORE=redis
+QUEUE_CONNECTION=redis
+SESSION_DRIVER=redis
+```
 
-## Security Vulnerabilities
+Tambahkan key Xendit (saat siap integrasi):
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```env
+XENDIT_SECRET_KEY=
+XENDIT_PUBLIC_KEY=
+XENDIT_WEBHOOK_TOKEN=
+XENDIT_IS_PRODUCTION=false
 
-## License
+PLATFORM_FEE_PERCENT=3
+TOLL_FEE_PER_KWH=200
+PLN_BASE_TARIFF=1444
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+> **Catatan**: `config/services.php` perlu ditambahkan blok `xendit` agar `XenditService` membaca key dari `.env`. Saat ini belum ada.
+
+### 4. Database
+
+```bash
+php artisan migrate --seed
+```
+
+Seeder akan membuat user dummy (password semua: `password`):
+
+| Email                    | Role     | Verified |
+|--------------------------|----------|----------|
+| admin@voltshare.test     | admin    | yes      |
+| budi@voltshare.test      | prosumer | yes      |
+| sari@voltshare.test      | prosumer | yes      |
+| tani@voltshare.test      | prosumer | yes      |
+| andi@voltshare.test      | consumer | yes      |
+| rina@voltshare.test      | consumer | no       |
+
+### 5. Jalankan dev
+
+Cara cepat (semua barengan: serve, queue, log, vite):
+
+```bash
+composer dev
+```
+
+Atau manual di terminal terpisah:
+
+```bash
+php artisan serve
+php artisan queue:listen
+npm run dev
+```
+
+App di `http://localhost:8000`.
+
+---
+
+## Struktur Proyek
+
+```
+app/
+├── Console/Commands/        # (kosong) — TODO: meter:simulate
+├── Enums/
+│   ├── ListingStatus.php    # active | partially_filled | closed
+│   ├── OrderStatus.php      # pending_payment | paid | delivered | settled | expired | cancelled
+│   └── UserRole.php         # prosumer | consumer | admin
+├── Http/Controllers/
+│   ├── Admin/               # Dashboard, User, Settlement (placeholder)
+│   ├── Api/                 # (kosong) — TODO: MeterController, XenditWebhookController
+│   ├── Auth/                # Breeze
+│   ├── Consumer/            # Dashboard, Order (placeholder)
+│   ├── Prosumer/            # Dashboard, Listing (placeholder)
+│   └── MarketplaceController.php
+├── Models/                  # User, EnergyWallet, EnergyListing, Order, EscrowTransaction,
+│                            # EnergyLedger, MeterReading, Settlement, UserProfile
+└── Services/
+    ├── EscrowService.php
+    ├── LedgerService.php    # chained SHA-256, IMMUTABLE
+    ├── MatchingService.php  # buat order + lock stok listing
+    ├── MeterService.php
+    ├── WalletService.php
+    └── XenditService.php    # createInvoice + verifyWebhookToken
+
+database/
+├── migrations/              # users, profiles, wallets, listings, orders, escrow, ledger, meter, settlements
+└── seeders/                 # UserSeeder, ListingSeeder
+
+resources/views/
+├── prosumer/                # dashboard, listings (index/create) — view saja, belum interaktif
+├── consumer/                # orders/index — placeholder
+├── admin/                   # dashboard, users, settlements
+├── marketplace/             # index, show
+├── auth/                    # Breeze
+└── layouts/
+
+routes/
+├── web.php                  # role-based: /prosumer/*, /consumer/*, /admin/*
+├── api.php                  # POST /api/meter/update + /api/webhooks/xendit (KEDUANYA placeholder 501)
+├── auth.php                 # Breeze
+└── console.php
+```
+
+---
+
+## Status Implementasi
+
+Sudah ada:
+
+- ✅ Migrasi tabel lengkap (users, wallets, listings, orders, escrow, ledger, meter_readings, settlements)
+- ✅ Enums `OrderStatus`, `ListingStatus`, `UserRole`
+- ✅ Model + relasi
+- ✅ `LedgerService::record()` dengan chained SHA-256 + `verifyChain()`
+- ✅ `MatchingService::createOrder()` dengan `lockForUpdate` & partial fulfillment
+- ✅ `XenditService::createInvoice()` + `verifyWebhookToken()`
+- ✅ Auth (Breeze) + role middleware
+- ✅ Seeder user dummy + listing dummy
+- ✅ Layout + view dashboard tiap role (statis)
+
+Belum / placeholder — **prioritas teman lanjut**:
+
+- ❌ `routes/api.php` — kedua endpoint masih return 501
+  - `POST /api/meter/update` → bind ke `MeterService` (update saldo wallet prosumer + insert `meter_readings`)
+  - `POST /api/webhooks/xendit` → verifikasi webhook token, dispatch `ProcessPaymentWebhook` job
+- ❌ `app/Jobs/` — folder belum ada. Perlu `ProcessPaymentWebhook`, `SettleMonthlyReport`
+- ❌ `app/Console/Commands/` — kosong. Perlu `meter:simulate` (lihat AGENT.md untuk format)
+- ❌ `Prosumer\ListingController` — hanya return view, belum ada `store()`, `update()`, `destroy()`
+- ❌ `Consumer\OrderController` — hanya return view, belum ada `store()` (panggil `MatchingService` + `XenditService::createInvoice`)
+- ❌ `Admin\*` — semua hanya return view kosong
+- ❌ `app/Http/Requests/` — folder belum ada. Wajib bikin Form Request untuk semua input (lihat aturan di AGENT.md)
+- ❌ `app/Http/Middleware/EnsureRole.php` — file fisik belum ada, tapi route pakai `role:xxx`. Cek `bootstrap/app.php` apakah sudah didaftarkan; kalau belum, bikin middleware-nya
+- ❌ `config/services.php` — blok `xendit` perlu ditambah agar `XenditService` baca dari `.env`
+- ❌ Tests untuk `LedgerService`, `MatchingService`, webhook signature (folder `tests/` baru ada example bawaan + ProfileTest)
+- ❌ View `prosumer/listings/index` & `create` belum punya form/data dinamis
+- ❌ Marketplace controller masih `index`/`show` minimal
+
+---
+
+## Konvensi Kode (Wajib Baca)
+
+Detail lengkap di **`AGENT.md`**. Ringkasan:
+
+- **PHP 8.2+**: typed properties, enums, return type wajib di semua method
+- **Form Request** untuk semua validasi — jangan validasi di Controller
+- **Service class** untuk business logic — Controller hanya orchestrate
+- **Eloquent hanya di Model & Service** — tidak ada query di View/Controller
+- `DB::transaction()` untuk semua operasi yang menyentuh saldo / wallet
+- Migration harus bisa di-rollback (`down()` wajib diisi)
+- Foreign key constraint di setiap relasi
+- Index di `user_id`, `status`, `created_at` pada tabel transaksi besar
+- Tabel `energy_ledger` **IMMUTABLE**: hanya `INSERT` via `LedgerService`. Dilarang `update()`, `destroy()`, atau `SoftDeletes`.
+- Tailwind utility classes — minimalkan custom CSS
+- Alpine untuk interaksi kecil, Livewire untuk real-time (dashboard, marketplace)
+
+---
+
+## Alur Transaksi (Referensi)
+
+```
+Consumer pilih listing
+  → MatchingService::createOrder() — lock stok, kurangi remaining_kwh, buat Order (status: pending_payment)
+  → XenditService::createInvoice() — dapat invoice URL
+  → User bayar (QRIS / VA / e-wallet)
+  → Webhook Xendit (POST /api/webhooks/xendit)
+    → verifikasi webhook token
+    → dispatch ProcessPaymentWebhook job
+      → Order status → paid
+      → transfer kWh ke wallet Consumer
+      → LedgerService::record() — entry baru di energy_ledger (chained hash)
+      → Escrow: held → released
+  → Notifikasi email
+```
+
+---
+
+## Mock Smart Meter (target)
+
+Endpoint:
+
+```
+POST /api/meter/update
+Authorization: Bearer {METER_API_TOKEN}
+
+{
+  "meter_id": "SM-001",
+  "surplus_kwh": 12.5,
+  "timestamp": "2026-05-26T10:00:00Z"
+}
+```
+
+Artisan command target:
+
+```bash
+php artisan meter:simulate --meter=SM-001 --kwh=10 --interval=60
+```
+
+Belum diimplementasi. Lihat `AGENT.md` bagian **Mock Smart Meter API** untuk spec.
+
+---
+
+## Immutable Ledger — Aturan Ketat
+
+Setiap entry pakai chained hash. Sudah jalan di `app/Services/LedgerService.php`:
+
+```php
+$prevHash = EnergyLedger::latest('id')->value('hash') ?? GENESIS_HASH;
+$payload  = [...$data, 'prev_hash' => $prevHash, 'timestamp' => now()->toISOString()];
+$hash     = hash('sha256', json_encode($payload));
+EnergyLedger::create([..., 'hash' => $hash, 'prev_hash' => $prevHash]);
+```
+
+Verifikasi rantai: `LedgerService::verifyChain()`.
+
+**DILARANG**:
+- `EnergyLedger::find($id)->update(...)`
+- `EnergyLedger::destroy($id)`
+- Menambahkan `SoftDeletes` ke model `EnergyLedger`
+
+---
+
+## Testing
+
+```bash
+php artisan test                          # semua
+php artisan test --filter=LedgerService   # spesifik
+php artisan test --coverage               # butuh Xdebug
+```
+
+Wajib bikin test untuk:
+- `LedgerService` — hash chain valid setelah N insert; tampering terdeteksi
+- `MatchingService` — partial fulfillment, race condition (lockForUpdate)
+- `XenditWebhookController` — webhook token invalid → 403
+- `EnergyListing` — `remaining_kwh` tidak bisa negatif
+
+---
+
+## Role & Akses
+
+| Role     | Akses                                                                  |
+|----------|------------------------------------------------------------------------|
+| prosumer | Dashboard prosumer, kelola listing, wallet & ledger sendiri            |
+| consumer | Marketplace, beli listing, dashboard consumer, riwayat sendiri         |
+| admin    | Semua halaman admin, verifikasi user, settlement report                |
+
+Login → `/dashboard` auto-redirect sesuai role.
+
+---
+
+## Dokumen Tambahan
+
+- `AGENT.md` — panduan lengkap konvensi kode + aturan ketat (wajib baca sebelum nulis kode)
+- `prd.md` — Product Requirements Document v1.0.0
+
+---
+
+## Kontak
+
+Lanjutkan dari branch `main`. Buat feature branch per task: `feat/<nama>`, `fix/<nama>`. Commit message bahasa bebas, tapi imperative + jelas (`add: webhook xendit handler`).
